@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import uk.ac.mmu.game.domain.board.Board;
 import uk.ac.mmu.game.domain.board.BoardPath;
@@ -151,6 +152,57 @@ class PlayGameUseCaseTest {
   }
 
   @Test
+  void singleDieGameUsesRollsFromOneToSix() {
+    PlayGameResponse response =
+        playGame.play(new PlayGameRequest(5, 5, TWO_PLAYERS, 1, List.of()));
+
+    assertEquals(1, response.diceCount());
+    assertTrue(response.turns().stream().allMatch(turn -> turn.roll() >= 1 && turn.roll() <= 6));
+  }
+
+  @Test
+  void largeBoardPathsMatchTheBrief() {
+    Board board = new Board(6, 6);
+
+    assertEquals(
+        IntStream.rangeClosed(1, 36).boxed().toList(),
+        numbers(BoardPath.from(board, PlayerColour.RED.homeCorner())));
+    assertEquals(
+        List.of(
+            31, 32, 33, 34, 35, 36, 25, 26, 27, 28, 29, 30,
+            19, 20, 21, 22, 23, 24, 13, 14, 15, 16, 17, 18,
+            7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6),
+        numbers(BoardPath.from(board, PlayerColour.BLUE.homeCorner())));
+    assertEquals(
+        List.of(
+            6, 5, 4, 3, 2, 1, 12, 11, 10, 9, 8, 7,
+            18, 17, 16, 15, 14, 13, 24, 23, 22, 21, 20, 19,
+            30, 29, 28, 27, 26, 25, 36, 35, 34, 33, 32, 31),
+        numbers(BoardPath.from(board, PlayerColour.GREEN.homeCorner())));
+    assertEquals(
+        List.of(
+            36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25,
+            24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13,
+            12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1),
+        numbers(BoardPath.from(board, PlayerColour.YELLOW.homeCorner())));
+  }
+
+  @Test
+  void largeFourPlayerBoardGameRunsToAWin() {
+    List<PlayerColour> fourPlayers = List.of(
+        PlayerColour.RED, PlayerColour.BLUE, PlayerColour.GREEN, PlayerColour.YELLOW);
+
+    PlayGameResponse response = playGame.play(
+        new PlayGameRequest(6, 6, fourPlayers, 2, List.of(12, 6, 6, 6, 12, 6, 6, 6, 11)));
+
+    assertEquals(PlayerColour.RED, response.winner());
+    assertEquals(9, response.totalTurns());
+    assertEquals(4, response.tracks().size());
+    assertTrue(response.turns().get(8).winning());
+    assertEquals(36, response.turns().get(8).toPosition());
+  }
+
+  @Test
   void requestRejectsMissingRuleOptions() {
     assertThrows(
         IllegalArgumentException.class,
@@ -172,5 +224,9 @@ class PlayGameUseCaseTest {
         () -> new PlayGameRequest(
             5, 5, TWO_PLAYERS, 2, List.of(1, 2),
             EndRuleOption.OVERSHOOT, HitRuleOption.IGNORE, TeleportRuleOption.IGNORE, null));
+  }
+
+  private static List<Integer> numbers(BoardPath path) {
+    return path.positions().stream().map(Position::number).toList();
   }
 }

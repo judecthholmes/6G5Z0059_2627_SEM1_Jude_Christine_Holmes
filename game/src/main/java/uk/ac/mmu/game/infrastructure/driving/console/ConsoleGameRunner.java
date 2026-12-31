@@ -1,6 +1,6 @@
 package uk.ac.mmu.game.infrastructure.driving.console;
 
-// drives the game from the command line with fixed rolling examples.
+// drives the game from the command line with a demo for each variation.
 
 import java.util.List;
 import org.springframework.boot.CommandLineRunner;
@@ -19,6 +19,8 @@ public class ConsoleGameRunner implements CommandLineRunner {
 
   private static final List<PlayerColour> TWO_PLAYERS =
       List.of(PlayerColour.RED, PlayerColour.BLUE);
+  private static final List<PlayerColour> FOUR_PLAYERS =
+      List.of(PlayerColour.RED, PlayerColour.BLUE, PlayerColour.GREEN, PlayerColour.YELLOW);
 
   private final PlayGame playGame;
   private final ConsoleGamePresenter presenter;
@@ -32,11 +34,11 @@ public class ConsoleGameRunner implements CommandLineRunner {
   public void run(String... args) {
     runDemo(
         1,
-        new PlayGameRequest(5, 5, TWO_PLAYERS, 2, List.of(12, 10, 12)));
+        new PlayGameRequest(5, 5, TWO_PLAYERS, 2, List.of()));
 
     runDemo(
         2,
-        new PlayGameRequest(5, 5, TWO_PLAYERS, 2, List.of(5, 12, 2, 12)));
+        new PlayGameRequest(5, 5, TWO_PLAYERS, 1, List.of()));
 
     runDemo(
         3,
@@ -58,6 +60,11 @@ public class ConsoleGameRunner implements CommandLineRunner {
             List.of(
                 new Wormhole(new Position(4), new Position(9)),
                 new Wormhole(new Position(19), new Position(23)))));
+
+    runDemo(
+        6,
+        new PlayGameRequest(
+            6, 6, FOUR_PLAYERS, 2, List.of(12, 6, 6, 6, 12, 6, 6, 6, 11)));
   }
 
   private void runDemo(int gameNumber, PlayGameRequest request) {

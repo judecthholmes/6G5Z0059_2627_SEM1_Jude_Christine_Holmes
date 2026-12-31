@@ -32,8 +32,10 @@ public class ConsoleGamePresenter {
         request.hitRule().label(),
         request.teleportRule().label());
     System.out.printf("wormholes: %s%n", describeWormholes(request.wormholes()));
-    if (!request.fixedRolls().isEmpty()) {
-      System.out.printf("fixed dice rolls: %s%n", request.fixedRolls());
+    if (request.fixedRolls().isEmpty()) {
+      System.out.println("dice rolls: random");
+    } else {
+      System.out.printf("dice rolls: fixed %s%n", request.fixedRolls());
     }
     System.out.println();
 
