@@ -16,6 +16,7 @@ public class ConsoleGamePresenter {
 
   private static final String SEPARATOR =
       "----------------------------------------------------------------";
+  private static final String RESET = "\u001B[0m";
 
   public void show(int gameNumber, PlayGameRequest request, PlayGameResponse response) {
     System.out.println(SEPARATOR);
@@ -55,7 +56,7 @@ public class ConsoleGamePresenter {
         .map(TurnSummary::turnNumber)
         .orElse(0);
 
-    System.out.printf("%s wins in %d turns.%n", response.winner().label(), winningTurns);
+    System.out.printf("%s wins in %d turns.%n", playerName(response.winner()), winningTurns);
     System.out.printf("total turns: %d%n", response.totalTurns());
   }
 
@@ -78,7 +79,7 @@ public class ConsoleGamePresenter {
     int lastIndex = positions.size() - 1;
 
     StringBuilder description =
-        new StringBuilder(track.colour().label())
+        new StringBuilder(playerName(track.colour()))
             .append(" Home (Position ")
             .append(positions.get(0))
             .append(")");
@@ -90,14 +91,25 @@ public class ConsoleGamePresenter {
         .toString();
   }
 
+  private String playerName(PlayerColour colour) {
+    String code = switch (colour) {
+      case RED -> "\u001B[31m";
+      case BLUE -> "\u001B[34m";
+      case GREEN -> "\u001B[32m";
+      case YELLOW -> "\u001B[33m";
+    };
+    return code + colour.label().toUpperCase() + RESET;
+  }
+
   private void showTurn(TurnSummary turn) {
     PlayerColour player = turn.player();
-    System.out.printf("%s turn %d rolls %d%n", player.label(), turn.turnNumber(), turn.roll());
+    String name = playerName(player);
+    System.out.printf("%s turn %d rolls %d%n", name, turn.turnNumber(), turn.roll());
 
     if (turn.forfeited()) {
       System.out.printf(
           "%s's move is forfeit, so %s stays at %d%n",
-          player.label(), player.label(), turn.fromPosition());
+          name, name, turn.fromPosition());
       return;
     }
 
@@ -110,6 +122,6 @@ public class ConsoleGamePresenter {
         : Integer.toString(turn.toPosition());
 
     String teleport = turn.teleported() ? " (teleported)" : "";
-    System.out.printf("%s moves from %s to %s%s%n", player.label(), from, to, teleport);
+    System.out.printf("%s moves from %s to %s%s%n", name, from, to, teleport);
   }
 }
