@@ -1,0 +1,92 @@
+package uk.ac.mmu.game.infrastructure.driving.console;
+
+// formats a finished game for the console.
+
+import java.util.List;
+import org.springframework.stereotype.Component;
+import uk.ac.mmu.game.domain.player.PlayerColour;
+import uk.ac.mmu.game.usecase.playgame.PlayGameRequest;
+import uk.ac.mmu.game.usecase.playgame.PlayGameResponse;
+import uk.ac.mmu.game.usecase.playgame.PlayerTrack;
+import uk.ac.mmu.game.usecase.playgame.TurnSummary;
+
+@Component
+public class ConsoleGamePresenter {
+
+  private static final String SEPARATOR =
+      "----------------------------------------------------------------";
+
+  public void show(int gameNumber, PlayGameRequest request, PlayGameResponse response) {
+    System.out.println(SEPARATOR);
+    System.out.printf("game %d%n", gameNumber);
+    System.out.printf(
+        "board: rows=%d, columns=%d, players=%d, dice=%d%n",
+        response.rows(),
+        response.columns(),
+        request.players().size(),
+        response.diceCount());
+    System.out.println("rules: end = overshoot, hit = ignored, teleport = ignored");
+    if (!request.fixedRolls().isEmpty()) {
+      System.out.printf("fixed dice rolls: %s%n", request.fixedRolls());
+    }
+    System.out.println();
+
+    System.out.println("board");
+    for (PlayerTrack track : response.tracks()) {
+      System.out.println(describeTrack(track));
+    }
+    System.out.println();
+
+    for (TurnSummary turn : response.turns()) {
+      showTurn(turn);
+    }
+
+    int winningTurns = response.turns().stream()
+        .filter(TurnSummary::winning)
+        .findFirst()
+        .map(TurnSummary::turnNumber)
+        .orElse(0);
+
+    System.out.printf("%s wins in %d turns.%n", response.winner().label(), winningTurns);
+    System.out.printf("total turns: %d%n", response.totalTurns());
+  }
+
+  private String describeTrack(PlayerTrack track) {
+    List<Integer> positions = track.positions();
+    int lastIndex = positions.size() - 1;
+
+    StringBuilder description =
+        new StringBuilder(track.colour().label())
+            .append(" Home (Position ")
+            .append(positions.get(0))
+            .append(")");
+
+    for (int i = 1; i < lastIndex; i++) {
+      description.append(", ").append(positions.get(i));
+    }
+    return description.append(", End (Position ").append(positions.get(lastIndex)).append(")")
+        .toString();
+  }
+
+  private void showTurn(TurnSummary turn) {
+    PlayerColour player = turn.player();
+    System.out.printf("%s turn %d rolls %d%n", player.label(), turn.turnNumber(), turn.roll());
+
+    if (turn.forfeited()) {
+      System.out.printf(
+          "%s's move is forfeit, so %s stays at %d%n",
+          player.label(), player.label(), turn.fromPosition());
+      return;
+    }
+
+    String from = turn.fromHome()
+        ? String.format("Home (Position %d)", turn.fromPosition())
+        : Integer.toString(turn.fromPosition());
+
+    String to = turn.winning()
+        ? String.format("End (Position %d)", turn.toPosition())
+        : Integer.toString(turn.toPosition());
+
+    System.out.printf("%s moves from %s to %s%n", player.label(), from, to);
+  }
+}
