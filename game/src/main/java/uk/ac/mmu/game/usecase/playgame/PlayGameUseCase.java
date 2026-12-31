@@ -7,6 +7,7 @@ import java.util.List;
 import uk.ac.mmu.game.domain.board.Board;
 import uk.ac.mmu.game.domain.board.BoardPath;
 import uk.ac.mmu.game.domain.board.Position;
+import uk.ac.mmu.game.domain.board.Wormholes;
 import uk.ac.mmu.game.domain.dice.DiceShaker;
 import uk.ac.mmu.game.domain.dice.FixedDiceShaker;
 import uk.ac.mmu.game.domain.dice.RandomDiceShaker;
@@ -14,19 +15,19 @@ import uk.ac.mmu.game.domain.game.Game;
 import uk.ac.mmu.game.domain.game.TurnOutcome;
 import uk.ac.mmu.game.domain.player.Player;
 import uk.ac.mmu.game.domain.rules.CircularTurnStrategy;
-import uk.ac.mmu.game.domain.rules.IgnoreHitRule;
-import uk.ac.mmu.game.domain.rules.OvershootEndRule;
 
 public final class PlayGameUseCase implements PlayGame {
 
   @Override
   public PlayGameResponse play(PlayGameRequest request) {
     Board board = new Board(request.rows(), request.columns());
+    Wormholes wormholes = Wormholes.forBoard(board, request.players(), request.wormholes());
     Game game = new Game(
         board,
         request.players(),
-        new OvershootEndRule(),
-        new IgnoreHitRule(),
+        request.endRule().create(),
+        request.hitRule().create(),
+        request.teleportRule().create(wormholes),
         new CircularTurnStrategy());
 
     DiceShaker diceShaker = createDiceShaker(request);
@@ -67,6 +68,7 @@ public final class PlayGameUseCase implements PlayGame {
         outcome.toPosition().number(),
         outcome.fromHome(),
         outcome.forfeited(),
+        outcome.teleported(),
         outcome.winning());
   }
 

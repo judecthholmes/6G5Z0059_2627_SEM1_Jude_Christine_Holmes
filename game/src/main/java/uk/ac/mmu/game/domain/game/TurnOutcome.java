@@ -13,5 +13,6 @@ public record TurnOutcome(
     Position toPosition,
     boolean fromHome,
     boolean forfeited,
+    boolean teleported,
     boolean winning) {
 }

@@ -4,6 +4,7 @@ package uk.ac.mmu.game.infrastructure.driving.console;
 
 import java.util.List;
 import org.springframework.stereotype.Component;
+import uk.ac.mmu.game.domain.board.Wormhole;
 import uk.ac.mmu.game.domain.player.PlayerColour;
 import uk.ac.mmu.game.usecase.playgame.PlayGameRequest;
 import uk.ac.mmu.game.usecase.playgame.PlayGameResponse;
@@ -25,7 +26,12 @@ public class ConsoleGamePresenter {
         response.columns(),
         request.players().size(),
         response.diceCount());
-    System.out.println("rules: end = overshoot, hit = ignored, teleport = ignored");
+    System.out.printf(
+        "rules: end = %s, hit = %s, teleport = %s%n",
+        request.endRule().label(),
+        request.hitRule().label(),
+        request.teleportRule().label());
+    System.out.printf("wormholes: %s%n", describeWormholes(request.wormholes()));
     if (!request.fixedRolls().isEmpty()) {
       System.out.printf("fixed dice rolls: %s%n", request.fixedRolls());
     }
@@ -49,6 +55,20 @@ public class ConsoleGamePresenter {
 
     System.out.printf("%s wins in %d turns.%n", response.winner().label(), winningTurns);
     System.out.printf("total turns: %d%n", response.totalTurns());
+  }
+
+  private String describeWormholes(List<Wormhole> wormholes) {
+    if (wormholes.isEmpty()) {
+      return "none";
+    }
+    StringBuilder description = new StringBuilder();
+    for (Wormhole wormhole : wormholes) {
+      if (description.length() > 0) {
+        description.append(", ");
+      }
+      description.append(wormhole.first()).append("-").append(wormhole.second());
+    }
+    return description.toString();
   }
 
   private String describeTrack(PlayerTrack track) {
@@ -87,6 +107,7 @@ public class ConsoleGamePresenter {
         ? String.format("End (Position %d)", turn.toPosition())
         : Integer.toString(turn.toPosition());
 
-    System.out.printf("%s moves from %s to %s%n", player.label(), from, to);
+    String teleport = turn.teleported() ? " (teleported)" : "";
+    System.out.printf("%s moves from %s to %s%s%n", player.label(), from, to, teleport);
   }
 }

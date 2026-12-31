@@ -42,6 +42,14 @@ public final class BoardPath {
     return positions.get(index);
   }
 
+  public int indexOf(Position position) {
+    int index = positions.indexOf(position);
+    if (index < 0) {
+      throw new IllegalArgumentException("position is not on this path");
+    }
+    return index;
+  }
+
   public int lastIndex() {
     return positions.size() - 1;
   }

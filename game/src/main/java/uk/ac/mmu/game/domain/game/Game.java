@@ -12,6 +12,7 @@ import uk.ac.mmu.game.domain.player.PlayerColour;
 import uk.ac.mmu.game.domain.rules.EndResult;
 import uk.ac.mmu.game.domain.rules.EndRule;
 import uk.ac.mmu.game.domain.rules.HitRule;
+import uk.ac.mmu.game.domain.rules.TeleportRule;
 import uk.ac.mmu.game.domain.rules.TurnStrategy;
 
 public final class Game {
@@ -20,6 +21,7 @@ public final class Game {
   private final List<Player> players;
   private final EndRule endRule;
   private final HitRule hitRule;
+  private final TeleportRule teleportRule;
   private final TurnStrategy turnStrategy;
 
   private Player currentPlayer;
@@ -31,9 +33,10 @@ public final class Game {
       List<PlayerColour> playerColours,
       EndRule endRule,
       HitRule hitRule,
+      TeleportRule teleportRule,
       TurnStrategy turnStrategy) {
     if (board == null || playerColours == null || endRule == null
-        || hitRule == null || turnStrategy == null) {
+        || hitRule == null || teleportRule == null || turnStrategy == null) {
       throw new IllegalArgumentException("a game needs a board, players and rules");
     }
     if (playerColours.size() < 2 || playerColours.size() > 4) {
@@ -49,6 +52,7 @@ public final class Game {
         .toList();
     this.endRule = endRule;
     this.hitRule = hitRule;
+    this.teleportRule = teleportRule;
     this.turnStrategy = turnStrategy;
     this.currentPlayer = players.get(0);
   }
@@ -70,14 +74,20 @@ public final class Game {
     int endIndex = player.path().lastIndex();
     EndResult endResult = endRule.resolve(player.pathIndex() + roll, endIndex);
 
+    // apply the end rule first (including any bounce), then teleport, then the hit rule
     boolean forfeited = false;
+    boolean teleported = false;
     if (endResult.won()) {
       player.moveTo(endResult.pathIndex());
-    } else if (hitRule.isForfeited(
-        player.path().at(endResult.pathIndex()), occupiedPositionsExcept(player))) {
-      forfeited = true;
     } else {
-      player.moveTo(endResult.pathIndex());
+      Position landingPosition = player.path().at(endResult.pathIndex());
+      Position destination = teleportRule.apply(landingPosition);
+      if (hitRule.isForfeited(destination, occupiedPositionsExcept(player))) {
+        forfeited = true;
+      } else {
+        player.moveTo(player.path().indexOf(destination));
+        teleported = !destination.equals(landingPosition);
+      }
     }
 
     boolean winning = endResult.won();
@@ -96,6 +106,7 @@ public final class Game {
         player.position(),
         fromHome,
         forfeited,
+        teleported,
         winning);
   }
 

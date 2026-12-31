@@ -1,6 +1,7 @@
 package uk.ac.mmu.game.usecase.playgame;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import uk.ac.mmu.game.domain.board.Board;
 import uk.ac.mmu.game.domain.board.BoardPath;
 import uk.ac.mmu.game.domain.board.Corner;
+import uk.ac.mmu.game.domain.board.Position;
+import uk.ac.mmu.game.domain.board.Wormhole;
 import uk.ac.mmu.game.domain.dice.FixedDiceShaker;
 import uk.ac.mmu.game.domain.player.PlayerColour;
 
@@ -85,5 +88,89 @@ class PlayGameUseCaseTest {
     assertThrows(
         IllegalArgumentException.class,
         () -> new PlayGameRequest(1, 5, TWO_PLAYERS, 2, List.of(1, 2)));
+  }
+
+  @Test
+  void exactEndBouncesBackAndRedWins() {
+    PlayGameResponse response = playGame.play(
+        new PlayGameRequest(
+            5, 5, TWO_PLAYERS, 2, List.of(12, 2, 2, 2, 12, 2, 2),
+            EndRuleOption.EXACT, HitRuleOption.IGNORE, TeleportRuleOption.IGNORE, List.of()));
+
+    assertEquals(PlayerColour.RED, response.winner());
+    assertEquals(7, response.totalTurns());
+
+    TurnSummary bouncedTurn = response.turns().get(4);
+    assertEquals(15, bouncedTurn.fromPosition());
+    assertEquals(23, bouncedTurn.toPosition());
+    assertFalse(bouncedTurn.winning());
+
+    TurnSummary winningTurn = response.turns().get(6);
+    assertTrue(winningTurn.winning());
+    assertEquals(25, winningTurn.toPosition());
+  }
+
+  @Test
+  void hitRuleForfeitsTheMoveAndKeepsTheTurnCount() {
+    PlayGameResponse response = playGame.play(
+        new PlayGameRequest(
+            5, 5, TWO_PLAYERS, 2, List.of(12, 6, 6, 12, 6, 12),
+            EndRuleOption.OVERSHOOT, HitRuleOption.FORFEIT, TeleportRuleOption.IGNORE,
+            List.of()));
+
+    assertEquals(PlayerColour.BLUE, response.winner());
+    assertEquals(6, response.totalTurns());
+
+    TurnSummary forfeitedTurn = response.turns().get(2);
+    assertEquals(PlayerColour.RED, forfeitedTurn.player());
+    assertEquals(2, forfeitedTurn.turnNumber());
+    assertTrue(forfeitedTurn.forfeited());
+    assertEquals(13, forfeitedTurn.fromPosition());
+    assertEquals(13, forfeitedTurn.toPosition());
+  }
+
+  @Test
+  void teleportRuleMovesThePlayerThroughAWormhole() {
+    List<Wormhole> wormholes = List.of(
+        new Wormhole(new Position(4), new Position(9)),
+        new Wormhole(new Position(19), new Position(23)));
+
+    PlayGameResponse response = playGame.play(
+        new PlayGameRequest(
+            5, 5, TWO_PLAYERS, 2, List.of(3, 10, 12, 12, 4),
+            EndRuleOption.OVERSHOOT, HitRuleOption.IGNORE, TeleportRuleOption.TELEPORT,
+            wormholes));
+
+    assertEquals(PlayerColour.RED, response.winner());
+    assertEquals(5, response.totalTurns());
+
+    TurnSummary teleportedTurn = response.turns().get(0);
+    assertTrue(teleportedTurn.teleported());
+    assertEquals(1, teleportedTurn.fromPosition());
+    assertEquals(9, teleportedTurn.toPosition());
+  }
+
+  @Test
+  void requestRejectsMissingRuleOptions() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new PlayGameRequest(
+            5, 5, TWO_PLAYERS, 2, List.of(1, 2),
+            null, HitRuleOption.IGNORE, TeleportRuleOption.IGNORE, List.of()));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new PlayGameRequest(
+            5, 5, TWO_PLAYERS, 2, List.of(1, 2),
+            EndRuleOption.OVERSHOOT, null, TeleportRuleOption.IGNORE, List.of()));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new PlayGameRequest(
+            5, 5, TWO_PLAYERS, 2, List.of(1, 2),
+            EndRuleOption.OVERSHOOT, HitRuleOption.IGNORE, null, List.of()));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new PlayGameRequest(
+            5, 5, TWO_PLAYERS, 2, List.of(1, 2),
+            EndRuleOption.OVERSHOOT, HitRuleOption.IGNORE, TeleportRuleOption.IGNORE, null));
   }
 }

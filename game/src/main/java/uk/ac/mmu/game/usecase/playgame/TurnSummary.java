@@ -12,5 +12,6 @@ public record TurnSummary(
     int toPosition,
     boolean fromHome,
     boolean forfeited,
+    boolean teleported,
     boolean winning) {
 }
