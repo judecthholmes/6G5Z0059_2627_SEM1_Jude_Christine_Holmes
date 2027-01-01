@@ -58,6 +58,9 @@ public class ConsoleGamePresenter {
 
     System.out.printf("%s wins in %d turns.%n", playerName(response.winner()), winningTurns);
     System.out.printf("total turns: %d%n", response.totalTurns());
+    if (response.gameId() > 0) {
+      System.out.printf("Game Id: %d saved.%n", response.gameId());
+    }
   }
 
   private String describeWormholes(List<Wormhole> wormholes) {

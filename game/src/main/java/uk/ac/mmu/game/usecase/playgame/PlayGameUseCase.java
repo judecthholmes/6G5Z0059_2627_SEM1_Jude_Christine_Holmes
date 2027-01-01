@@ -1,6 +1,6 @@
 package uk.ac.mmu.game.usecase.playgame;
 
-// plays a game to completion and collects the turns for reporting.
+// plays a game to completion, saves it and collects the turns for reporting.
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,12 +14,33 @@ import uk.ac.mmu.game.domain.dice.RandomDiceShaker;
 import uk.ac.mmu.game.domain.game.Game;
 import uk.ac.mmu.game.domain.game.TurnOutcome;
 import uk.ac.mmu.game.domain.player.Player;
+import uk.ac.mmu.game.domain.player.PlayerColour;
 import uk.ac.mmu.game.domain.rules.CircularTurnStrategy;
+import uk.ac.mmu.game.usecase.persistence.GameRepository;
+import uk.ac.mmu.game.usecase.persistence.SavedGame;
 
 public final class PlayGameUseCase implements PlayGame {
 
+  private final GameRepository repository;
+
+  public PlayGameUseCase(GameRepository repository) {
+    if (repository == null) {
+      throw new IllegalArgumentException("the play use case needs a repository");
+    }
+    this.repository = repository;
+  }
+
   @Override
   public PlayGameResponse play(PlayGameRequest request) {
+    return play(request, true);
+  }
+
+  @Override
+  public PlayGameResponse playWithoutSaving(PlayGameRequest request) {
+    return play(request, false);
+  }
+
+  private PlayGameResponse play(PlayGameRequest request, boolean save) {
     Board board = new Board(request.rows(), request.columns());
     Wormholes wormholes = Wormholes.forBoard(board, request.players(), request.wormholes());
     Game game = new Game(
@@ -32,15 +53,20 @@ public final class PlayGameUseCase implements PlayGame {
 
     DiceShaker diceShaker = createDiceShaker(request);
 
+    List<Integer> rolls = new ArrayList<>();
     List<TurnSummary> turns = new ArrayList<>();
     while (!game.isOver()) {
-      TurnOutcome outcome = game.playTurn(diceShaker.next());
+      int roll = diceShaker.next();
+      rolls.add(roll);
+      TurnOutcome outcome = game.playTurn(roll);
       turns.add(toSummary(outcome));
     }
 
     // any fixed rolls left over are attempts to play after game over
     while (request.fixedRolls().size() > turns.size()) {
-      TurnOutcome outcome = game.playTurn(diceShaker.next());
+      int roll = diceShaker.next();
+      rolls.add(roll);
+      TurnOutcome outcome = game.playTurn(roll);
       turns.add(toSummary(outcome));
     }
 
@@ -48,14 +74,24 @@ public final class PlayGameUseCase implements PlayGame {
         .map(PlayGameUseCase::toTrack)
         .toList();
 
+    PlayerColour winner = game.winner().orElseThrow();
+    int gameId = 0;
+    if (save) {
+      SavedGame saved = repository.save(
+          new SavedGame(0, request, rolls, winner, game.totalTurns()));
+      gameId = saved.id();
+    }
+
     return new PlayGameResponse(
         board.rows(),
         board.columns(),
         request.diceCount(),
         tracks,
         turns,
-        game.winner().orElseThrow(),
-        game.totalTurns());
+        winner,
+        game.totalTurns(),
+        rolls,
+        gameId);
   }
 
   private DiceShaker createDiceShaker(PlayGameRequest request) {

@@ -12,10 +12,13 @@ public record PlayGameResponse(
     List<PlayerTrack> tracks,
     List<TurnSummary> turns,
     PlayerColour winner,
-    int totalTurns) {
+    int totalTurns,
+    List<Integer> rolls,
+    int gameId) {
 
   public PlayGameResponse {
     tracks = List.copyOf(tracks);
     turns = List.copyOf(turns);
+    rolls = List.copyOf(rolls);
   }
 }

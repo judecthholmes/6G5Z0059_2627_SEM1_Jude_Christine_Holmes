@@ -4,6 +4,7 @@ package uk.ac.mmu.game.infrastructure.driving.console;
 
 import java.util.List;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import uk.ac.mmu.game.domain.board.Position;
 import uk.ac.mmu.game.domain.board.Wormhole;
@@ -15,6 +16,7 @@ import uk.ac.mmu.game.usecase.playgame.PlayGameRequest;
 import uk.ac.mmu.game.usecase.playgame.TeleportRuleOption;
 
 @Component
+@Order(1)
 public class ConsoleGameRunner implements CommandLineRunner {
 
   private static final List<PlayerColour> TWO_PLAYERS =

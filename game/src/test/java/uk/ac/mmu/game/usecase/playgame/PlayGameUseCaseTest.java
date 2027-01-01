@@ -15,13 +15,16 @@ import uk.ac.mmu.game.domain.board.Position;
 import uk.ac.mmu.game.domain.board.Wormhole;
 import uk.ac.mmu.game.domain.dice.FixedDiceShaker;
 import uk.ac.mmu.game.domain.player.PlayerColour;
+import uk.ac.mmu.game.usecase.TestGameRepository;
+import uk.ac.mmu.game.usecase.persistence.SavedGame;
 
 class PlayGameUseCaseTest {
 
   private static final List<PlayerColour> TWO_PLAYERS =
       List.of(PlayerColour.RED, PlayerColour.BLUE);
 
-  private final PlayGame playGame = new PlayGameUseCase();
+  private final TestGameRepository repository = new TestGameRepository();
+  private final PlayGame playGame = new PlayGameUseCase(repository);
 
   @Test
   void redWinsTheFirstWorkedExample() {
@@ -221,6 +224,20 @@ class PlayGameUseCaseTest {
     assertEquals(3, response.totalTurns());
     assertEquals(PlayerColour.RED, response.winner());
     assertEquals(25, response.turns().get(3).toPosition());
+  }
+
+  @Test
+  void savesFinishedGameForReplay() {
+    PlayGameResponse response = playGame.play(
+        new PlayGameRequest(5, 5, TWO_PLAYERS, 2, List.of(12, 10, 12)));
+
+    assertTrue(response.gameId() > 0);
+    SavedGame saved = repository.findById(response.gameId()).orElseThrow();
+    assertEquals(List.of(12, 10, 12), saved.rolls());
+    assertEquals(PlayerColour.RED, saved.winner());
+    assertEquals(3, saved.totalTurns());
+    assertEquals(5, saved.request().rows());
+    assertEquals(5, saved.request().columns());
   }
 
   @Test
