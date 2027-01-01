@@ -38,6 +38,12 @@ public final class PlayGameUseCase implements PlayGame {
       turns.add(toSummary(outcome));
     }
 
+    // any fixed rolls left over are attempts to play after game over
+    while (request.fixedRolls().size() > turns.size()) {
+      TurnOutcome outcome = game.playTurn(diceShaker.next());
+      turns.add(toSummary(outcome));
+    }
+
     List<PlayerTrack> tracks = game.players().stream()
         .map(PlayGameUseCase::toTrack)
         .toList();
@@ -69,7 +75,9 @@ public final class PlayGameUseCase implements PlayGame {
         outcome.fromHome(),
         outcome.forfeited(),
         outcome.teleported(),
-        outcome.winning());
+        outcome.winning(),
+        outcome.message(),
+        outcome.stateTransitions());
   }
 
   private static PlayerTrack toTrack(Player player) {

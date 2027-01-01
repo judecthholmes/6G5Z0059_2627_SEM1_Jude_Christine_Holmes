@@ -64,7 +64,7 @@ public class ConsoleGameRunner implements CommandLineRunner {
     runDemo(
         6,
         new PlayGameRequest(
-            6, 6, FOUR_PLAYERS, 2, List.of(12, 6, 6, 6, 12, 6, 6, 6, 11)));
+            6, 6, FOUR_PLAYERS, 2, List.of(12, 6, 6, 6, 12, 6, 6, 6, 11, 5)));
   }
 
   private void runDemo(int gameNumber, PlayGameRequest request) {

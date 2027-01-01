@@ -2,6 +2,7 @@ package uk.ac.mmu.game.domain.game;
 
 // the game entity: players take turns on a board until one wins.
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import uk.ac.mmu.game.domain.board.Board;
@@ -23,6 +24,9 @@ public final class Game {
   private final HitRule hitRule;
   private final TeleportRule teleportRule;
   private final TurnStrategy turnStrategy;
+
+  private GameState currentState = new ReadyState();
+  private final List<String> turnTransitions = new ArrayList<>();
 
   private Player currentPlayer;
   private Player winner;
@@ -62,10 +66,29 @@ public final class Game {
     if (roll < 1) {
       throw new IllegalArgumentException("a turn needs a roll of at least 1");
     }
-    if (isOver()) {
-      throw new IllegalStateException("the game is already over");
-    }
+    turnTransitions.clear();
+    TurnOutcome outcome = currentState.playTurn(this, roll);
+    return outcome.withStateTransitions(List.copyOf(turnTransitions));
+  }
 
+  void changeState(GameState next) {
+    turnTransitions.add(currentState.label() + " -> " + next.label());
+    currentState = next;
+  }
+
+  GameState currentState() {
+    return currentState;
+  }
+
+  public String stateLabel() {
+    return currentState.label();
+  }
+
+  public boolean isOver() {
+    return currentState.isOver();
+  }
+
+  TurnOutcome performTurn(int roll) {
     Player player = currentPlayer;
     player.completeTurn();
 
@@ -107,11 +130,25 @@ public final class Game {
         fromHome,
         forfeited,
         teleported,
-        winning);
+        winning,
+        "",
+        List.of());
   }
 
-  public boolean isOver() {
-    return winner != null;
+  TurnOutcome gameOverOutcome(int roll) {
+    Player player = currentPlayer;
+    return new TurnOutcome(
+        player.colour(),
+        player.turnsTaken(),
+        roll,
+        player.position(),
+        player.position(),
+        player.atHome(),
+        false,
+        false,
+        false,
+        "Game Over",
+        List.of());
   }
 
   public Optional<PlayerColour> winner() {

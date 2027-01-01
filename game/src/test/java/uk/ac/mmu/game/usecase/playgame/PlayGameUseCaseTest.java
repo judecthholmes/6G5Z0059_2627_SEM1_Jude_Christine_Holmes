@@ -203,6 +203,27 @@ class PlayGameUseCaseTest {
   }
 
   @Test
+  void gameStatesAreReportedOnTurns() {
+    PlayGameResponse response = playGame.play(
+        new PlayGameRequest(5, 5, TWO_PLAYERS, 2, List.of(12, 10, 12)));
+
+    assertEquals(List.of("Ready -> InPlay"), response.turns().get(0).stateTransitions());
+    assertTrue(response.turns().get(2).stateTransitions().contains("InPlay -> GameOver"));
+  }
+
+  @Test
+  void extraRollAfterGameOverIsReportedAsGameOver() {
+    PlayGameResponse response = playGame.play(
+        new PlayGameRequest(5, 5, TWO_PLAYERS, 2, List.of(12, 10, 12, 5)));
+
+    assertEquals(4, response.turns().size());
+    assertEquals("Game Over", response.turns().get(3).message());
+    assertEquals(3, response.totalTurns());
+    assertEquals(PlayerColour.RED, response.winner());
+    assertEquals(25, response.turns().get(3).toPosition());
+  }
+
+  @Test
   void requestRejectsMissingRuleOptions() {
     assertThrows(
         IllegalArgumentException.class,

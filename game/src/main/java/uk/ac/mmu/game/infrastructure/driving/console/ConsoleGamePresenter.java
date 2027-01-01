@@ -102,6 +102,18 @@ public class ConsoleGamePresenter {
   }
 
   private void showTurn(TurnSummary turn) {
+    for (String transition : turn.stateTransitions()) {
+      if (!transition.endsWith("GameOver")) {
+        System.out.printf("Game State: %s%n", transition);
+      }
+    }
+
+    if (!turn.message().isEmpty()) {
+      System.out.println(turn.message());
+      showGameOverTransitions(turn);
+      return;
+    }
+
     PlayerColour player = turn.player();
     String name = playerName(player);
     System.out.printf("%s turn %d rolls %d%n", name, turn.turnNumber(), turn.roll());
@@ -110,18 +122,26 @@ public class ConsoleGamePresenter {
       System.out.printf(
           "%s's move is forfeit, so %s stays at %d%n",
           name, name, turn.fromPosition());
-      return;
+    } else {
+      String from = turn.fromHome()
+          ? String.format("Home (Position %d)", turn.fromPosition())
+          : Integer.toString(turn.fromPosition());
+
+      String to = turn.winning()
+          ? String.format("End (Position %d)", turn.toPosition())
+          : Integer.toString(turn.toPosition());
+
+      String teleport = turn.teleported() ? " (teleported)" : "";
+      System.out.printf("%s moves from %s to %s%s%n", name, from, to, teleport);
     }
+    showGameOverTransitions(turn);
+  }
 
-    String from = turn.fromHome()
-        ? String.format("Home (Position %d)", turn.fromPosition())
-        : Integer.toString(turn.fromPosition());
-
-    String to = turn.winning()
-        ? String.format("End (Position %d)", turn.toPosition())
-        : Integer.toString(turn.toPosition());
-
-    String teleport = turn.teleported() ? " (teleported)" : "";
-    System.out.printf("%s moves from %s to %s%s%n", name, from, to, teleport);
+  private void showGameOverTransitions(TurnSummary turn) {
+    for (String transition : turn.stateTransitions()) {
+      if (transition.endsWith("GameOver")) {
+        System.out.printf("Game State: %s%n", transition);
+      }
+    }
   }
 }
